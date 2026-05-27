@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WordWeather 🌤️⛈️</title>
+    <style>
+        :root {
+            --bg-color: #1a1a2e;
+            --accent-color: #e94560;
+            --text-color: #ffffff;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            transition: background 1s ease;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 800px;
+            width: 100%;
+            text-align: center;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 30px;
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            margin-top: 40px;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            letter-spacing: 2px;
+        }
+
+        textarea {
+            width: 100%;
+            height: 150px;
+            background: rgba(0, 0, 0, 0.3);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            color: white;
+            padding: 15px;
+            font-size: 1.1rem;
+            resize: none;
+            outline: none;
+            transition: border-color 0.3s;
+            box-sizing: border-box;
+        }
+
+        textarea:focus {
+            border-color: var(--accent-color);
+        }
+
+        button {
+            background: var(--accent-color);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border-radius: 25px;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: transform 0.2s, background 0.3s;
+        }
+
+        button:hover {
+            transform: scale(1.05);
+            background: #ff5270;
+        }
+
+        .dashboard {
+            margin-top: 30px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+
+        .dashboard.show {
+            opacity: 1;
+        }
+
+        .card {
+            background: rgba(0, 0, 0, 0.4);
+            padding: 20px;
+            border-radius: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .card h3 {
+            margin: 0 0 10px 0;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #aaa;
+        }
+
+        .card p {
+            margin: 0;
+            font-size: 1.8rem;
+            font-weight: bold;
+        }
+
+        /* Weather Effects Overlay */
+        #weather-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: -1;
+            pointer-events: none;
+            overflow: hidden;
+        }
+
+        .rain {
+            position: absolute;
+            background: linear-gradient(transparent, rgba(255,255,255,0.4));
+            width: 2px;
+            height: 50px;
+            opacity: 0.7;
+            animation: fall linear infinite;
+        }
+
+        @keyframes fall {
+            0% { transform: translateY(-100px); }
+            100% { transform: translateY(100vh); }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="weather-bg"></div>
+
+    <div class="container">
+        <h1>WordWeather 🌤️</h1>
+        <p style="color: #ccc; margin-bottom: 25px;">Drop your text below to generate the atmospheric vibes, Harshu! 👇</p>
+        
+        <textarea id="text-input" placeholder="Paste your academic essay, toxic group chat tea, or chill poetry here..."></textarea>
+        <br>
+        <button onclick="generateWeather()">Check Forecast 🔮</button>
+
+        <div class="dashboard" id="dashboard">
+            <div class="card">
+                <h3>Condition 📋</h3>
+                <p id="cond-val">Clear Skies ☀️</p>
+            </div>
+            <div class="card">
+                <h3>Temperature 🌡️</h3>
+                <p id="temp-val">25°C</p>
+            </div>
+            <div class="card">
+                <h3>Cloud Density ☁️</h3>
+                <p id="cloud-val">0%</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Simple dictionaries for sentiment vibes
+        const hypeWords = ['love', 'good', 'great', 'amazing', 'omg', 'hype', '🔥', 'yes', 'beautiful', 'happy', 'crying'];
+        const toxicWords = ['hate', 'bad', 'worst', 'toxic', 'disparity', 'exacerbates', 'fail', 'sad', 'angry', 'stop'];
+
+        function generateWeather() {
+            const text = document.getElementById('text-input').value.trim();
+            if (!text) return alert("Yo Harshu! Drop some text first! ✍️");
+
+            // 1. Analyze Complexity (Density)
+            const words = text.split(/\s+/).filter(w => w.length > 0);
+            const sentences = text.split(/[.!?]+/).filter(s => s.trim().length > 0);
+            
+            const avgSentenceLength = sentences.length > 0 ? words.length / sentences.length : 0;
+            
+            // Higher avg sentence length = thicker academic clouds ☁️
+            let cloudDensity = Math.min(Math.round(avgSentenceLength * 4), 100);
+            
+            // 2. Analyze Sentiment (Temperature)
+            let temp = 22; // baseline cozy temp
+            const lowerText = text.toLowerCase();
+            
+            hypeWords.forEach(w => { if(lowerText.includes(w)) temp += 4; });
+            toxicWords.forEach(w => { if(lowerText.includes(w)) temp -= 4; });
+
+            // 3. Determine Condition Vibe
+            let condition = "Clear Skies ☀️";
+            let bgColor = "#1f4068"; // Nice chill blue
+            
+            if (cloudDensity > 40 && cloudDensity <= 75) {
+                condition = "Overcast ☁️";
+                bgColor = "#393e46"; 
+            } else if (cloudDensity > 75) {
+                condition = "Thunderstorm ⛈️🚨";
+                bgColor = "#1a1a24";
+            } else if (temp > 35) {
+                condition = "Absolute Heatwave 🔥🌴";
+                bgColor = "#6f1d1b";
+            } else if (temp < 10) {
+                condition = "Freezing Blizzard 🥶❄️";
+                bgColor = "#2b2e4a";
+            }
+
+            // 4. Update UI
+            document.body.style.background = bgColor;
+            document.getElementById('cond-val').innerText = condition;
+            document.getElementById('temp-val').innerText = `${temp}°C`;
+            document.getElementById('cloud-val').innerText = `${cloudDensity}%`;
+            document.getElementById('dashboard').classList.add('show');
+
+            // 5. Trigger Matrix/Rain Effects if it's a storm
+            makeItRain(condition.includes("Thunderstorm") ? 60 : 0);
+        }
+
+        function makeItRain(dropCount) {
+            const bg = document.getElementById('weather-bg');
+            bg.innerHTML = ''; // Clear previous rain
+            
+            for (let i = 0; i < dropCount; i++) {
+                const drop = document.createElement('div');
+                drop.classList.add('rain');
+                drop.style.left = Math.random() * 100 + 'vw';
+                drop.style.animationDuration = (Math.random() * 0.5 + 0.5) + 's';
+                drop.style.animationDelay = Math.random() * 2 + 's';
+                bg.appendChild(drop);
+            }
+        }
+    </script>
+</body>
+</html>
